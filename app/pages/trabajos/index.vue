@@ -64,7 +64,10 @@
               @click="goToWork(work.slug)"
             >
               <div class="noctem-works__media">
-                <span v-if="work.mediaType" class="noctem-works__media-badge">{{ work.mediaType }}</span>
+                <div v-if="work.mediaType || work.isTop" class="noctem-works__badges">
+                  <span v-if="work.isTop" class="noctem-works__media-badge">🔥 +100k views</span>
+                  <span v-if="work.mediaType" class="noctem-works__media-badge">{{ work.mediaType }}</span>
+                </div>
                 <img
                   v-if="!work.isVideoMain && work.mainVisual"
                   :src="work.mainVisual"
@@ -154,6 +157,7 @@ interface Work {
   tags: string[]
   category: string
   mediaType: string
+  isTop: boolean
 }
 
 interface RawWork {
@@ -164,6 +168,7 @@ interface RawWork {
   images: string[]
   videos: unknown[]
   tags: string[]
+  is_top?: boolean | number
 }
 
 interface WorksResponse {
@@ -181,9 +186,9 @@ const normalizeWork = (work: RawWork): Work => {
   const hasPhoto = images.some((src: string) => !isVideo(src))
   const hasVideo = images.some(isVideo) || (Array.isArray(work.videos) && work.videos.length > 0)
   let mediaType = ''
-  if (hasPhoto && hasVideo) mediaType = 'Foto / Vídeo'
-  else if (hasPhoto) mediaType = 'Foto'
-  else if (hasVideo) mediaType = 'Vídeo'
+  if (hasPhoto && hasVideo) mediaType = '🎥 Foto / Vídeo'
+  else if (hasPhoto) mediaType = '📸 Foto'
+  else if (hasVideo) mediaType = '🎥 Vídeo'
   return {
     id: work.id,
     title: work.title,
@@ -193,7 +198,8 @@ const normalizeWork = (work: RawWork): Work => {
     videoThumb: images.find(isVideo) || '',
     tags: work.tags || [],
     category: work.tags?.[0] || work.slug,
-    mediaType
+    mediaType,
+    isTop: work.is_top === true || work.is_top === 1
   }
 }
 
@@ -586,11 +592,19 @@ useHead({
   color: var(--color-gray-warm);
 }
 
-.noctem-works__media-badge {
+.noctem-works__badges {
   position: absolute;
   top: 0.875rem;
   right: 0.875rem;
   z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.75rem);
+}
+
+.noctem-works__media-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -598,21 +612,13 @@ useHead({
   font-size: 0.75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--color-orange-bulb);
   border: 1px solid var(--color-orange-glow-soft);
   background-color: rgba(5, 5, 5, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   padding: 0.4rem 0.75rem;
-
-  &::before {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background-color: var(--color-orange-bulb);
-    box-shadow: 0 0 8px var(--color-orange-glow-strong);
-  }
 }
 
 .noctem-works__loading,
