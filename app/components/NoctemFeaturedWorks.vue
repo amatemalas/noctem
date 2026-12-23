@@ -52,7 +52,10 @@
             @click="$router.push(`/trabajos/${item.slug}`)"
           >
 <div class="noctem-gallery__media">
-                <span v-if="item.mediaType" class="noctem-gallery__media-badge">{{ item.mediaType }}</span>
+                <div v-if="item.mediaType || item.isTop" class="noctem-gallery__badges">
+                  <span v-if="item.isTop" class="noctem-gallery__media-badge">🔥 +100k views</span>
+                  <span v-if="item.mediaType" class="noctem-gallery__media-badge">{{ item.mediaType }}</span>
+                </div>
                 <img
                   v-if="!item.isVideoMain && item.mainVisual"
                   :src="item.mainVisual"
@@ -121,9 +124,9 @@ const { data: works, pending, error } = await useFetch(`${config.public.apiEndpo
       const hasPhoto = images.some((src: string) => !isVideo(src))
       const hasVideo = images.some(isVideo) || (Array.isArray(work.videos) && work.videos.length > 0)
       let mediaType = ''
-      if (hasPhoto && hasVideo) mediaType = 'Foto / Vídeo'
-      else if (hasPhoto) mediaType = 'Foto'
-      else if (hasVideo) mediaType = 'Vídeo'
+      if (hasPhoto && hasVideo) mediaType = '🎥 Foto / Vídeo'
+      else if (hasPhoto) mediaType = '📸 Foto'
+      else if (hasVideo) mediaType = '🎥 Vídeo'
       return {
         id: work.id,
         mainVisual,
@@ -133,7 +136,8 @@ const { data: works, pending, error } = await useFetch(`${config.public.apiEndpo
         name: work.title,
         slug: work.slug,
         category: work.tags?.[0] || work.slug,
-        mediaType
+        mediaType,
+        isTop: work.is_top === true || work.is_top === 1
       }
     })
   }
@@ -148,6 +152,7 @@ interface Work {
   slug: string
   category: string
   mediaType: string
+  isTop: boolean
 }
 
 const featuredWords = ['Seleccionados', 'Destacados', 'Elegidos']
@@ -511,11 +516,19 @@ watch(lazyVideos, (newEls, oldEls) => {
     color: var(--color-cream-dim);
   }
 
-  &__media-badge {
+  &__badges {
     position: absolute;
     top: 0.875rem;
     right: 0.875rem;
     z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    max-width: calc(100% - 1.75rem);
+  }
+
+  &__media-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -523,21 +536,13 @@ watch(lazyVideos, (newEls, oldEls) => {
     font-size: 0.75rem;
     letter-spacing: 0.18em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--color-orange-bulb);
     border: 1px solid var(--color-orange-glow-soft);
     background-color: rgba(5, 5, 5, 0.55);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     padding: 0.4rem 0.75rem;
-
-    &::before {
-      content: "";
-      width: 0.5rem;
-      height: 0.5rem;
-      border-radius: 50%;
-      background-color: var(--color-orange-bulb);
-      box-shadow: 0 0 8px var(--color-orange-glow-strong);
-    }
   }
 
   &__loading,

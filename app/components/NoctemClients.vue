@@ -8,14 +8,29 @@
         <h2 class="noctem-clients__title" v-html="content?.clients_heading || 'Marcas que <strong>confían</strong> en nosotros'" />
         <div class="noctem-clients__line" />
       </div>
+    </div>
 
-      <div class="noctem-clients__marquee" data-aos="fade-up" data-aos-delay="300">
+    <div class="noctem-clients__marquee-wrap" data-aos="fade-up" data-aos-delay="300">
+      <div class="noctem-clients__marquee">
         <div class="noctem-clients__mask">
           <div class="noctem-clients__track">
-            <div v-for="group in 2" :key="group" class="noctem-clients__group">
+            <div v-for="group in 2" :key="`top-${group}`" class="noctem-clients__group">
               <div
-                v-for="logo in groupItems"
-                :key="logo._key"
+                v-for="logo in topItems"
+                :key="`top-${group}-${logo._key}`"
+                class="noctem-clients__item"
+              >
+                <img :src="logo.src" :alt="logo.alt" class="noctem-clients__logo" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="noctem-clients__mask">
+          <div class="noctem-clients__track noctem-clients__track--reverse">
+            <div v-for="group in 2" :key="`bottom-${group}`" class="noctem-clients__group">
+              <div
+                v-for="logo in bottomItems"
+                :key="`bottom-${group}-${logo._key}`"
                 class="noctem-clients__item"
               >
                 <img :src="logo.src" :alt="logo.alt" class="noctem-clients__logo" />
@@ -62,22 +77,40 @@ const logos = computed(() => {
 
 const FILL = 12
 
-const groupItems = computed(() => {
-  const result: Array<{ src: string; alt: string; _key: string }> = []
-  let i = 0
+const topLogos = computed(() => {
+  const list = logos.value
+  if (list.length <= 1) return list
+  const mid = Math.ceil(list.length / 2)
+  return list.slice(0, mid)
+})
 
+const bottomLogos = computed(() => {
+  const list = logos.value
+  if (list.length <= 1) return list
+  const mid = Math.ceil(list.length / 2)
+  return list.slice(mid)
+})
+
+const fillItems = (source: Array<{ src: string; alt?: string }>, seed: string) => {
+  const result: Array<{ src: string; alt: string; _key: string }> = []
+  if (!source.length) return result
+
+  let i = 0
   while (result.length < FILL) {
-    const logo = logos.value[i % logos.value.length]
+    const logo = source[i % source.length]
     result.push({
       src: logo.src,
       alt: logo.alt || 'Cliente Noctem',
-      _key: `${i}-${logo.src}`,
+      _key: `${seed}-${i}-${logo.src}`,
     })
     i++
   }
 
   return result
-})
+}
+
+const topItems = computed(() => fillItems(topLogos.value, 'top'))
+const bottomItems = computed(() => fillItems(bottomLogos.value, 'bottom'))
 </script>
 
 <style lang="scss" scoped>
@@ -127,11 +160,15 @@ const groupItems = computed(() => {
   }
 
   &__header {
-    margin-bottom: 5rem;
+    margin-bottom: 2.5rem;
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
+
+    @media (min-width: 1024px) {
+      margin-bottom: 3rem;
+    }
   }
 
   &__label {
@@ -146,13 +183,17 @@ const groupItems = computed(() => {
 
   &__title {
     font-family: var(--font-display);
-    font-size: 2.5rem;
+    font-size: 3rem;
     color: var(--color-cream);
-    line-height: 1.1;
-    margin-bottom: 2rem;
+    line-height: 1.05;
+    margin-bottom: 1.25rem;
 
     @media (min-width: 1024px) {
       font-size: 3.75rem;
+    }
+
+    @media (min-width: 1280px) {
+      font-size: 4.5rem;
     }
 
     strong, b {
@@ -168,11 +209,26 @@ const groupItems = computed(() => {
     max-width: 80px;
   }
 
+  &__marquee-wrap {
+    width: min(96vw, 112rem);
+    margin: 0 auto;
+    padding: 0 1rem;
+    position: relative;
+    z-index: 10;
+
+    @media (min-width: 1024px) {
+      padding: 0 2rem;
+    }
+  }
+
   &__marquee {
     cursor: default;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
 
-    &:hover .noctem-clients__track {
-      animation-play-state: paused;
+    @media (min-width: 1024px) {
+      gap: 2.5rem;
     }
   }
 
@@ -186,6 +242,10 @@ const groupItems = computed(() => {
     width: max-content;
     gap: 5rem;
     animation: noctemClientsMarquee 40s linear infinite;
+
+    &--reverse {
+      animation-direction: reverse;
+    }
 
     @media (prefers-reduced-motion: reduce) {
       animation: none;
@@ -202,24 +262,15 @@ const groupItems = computed(() => {
   &__item {
     display: flex;
     align-items: center;
-    transition: opacity 0.6s ease;
   }
 
   &__logo {
     height: 3.25rem;
     width: auto;
     object-fit: contain;
-    opacity: 0.4;
-    filter: grayscale(1);
-    transition: opacity 0.6s var(--ease-out-expo), filter 0.6s var(--ease-out-expo);
 
     @media (min-width: 1024px) {
       height: 4rem;
-    }
-
-    .noctem-clients__item:hover & {
-      opacity: 1;
-      filter: grayscale(0);
     }
   }
 }
